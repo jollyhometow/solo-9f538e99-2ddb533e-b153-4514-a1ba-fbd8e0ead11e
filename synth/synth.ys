@@ -1,0 +1,35 @@
+#==============================================================================
+# synth.ys - Yosys synthesis flow for spi_master
+#
+# Generic (library-independent) synthesis used to prove the RTL maps to
+# flops and combinational gates only. Quality gates:
+#   1. `check -assert` passes (no driver conflicts / width issues)
+#   2. latch audit: zero $_DLATCH* primitives after full optimization,
+#      enforced inside Yosys with `select -assert-max 0`
+#   3. `stat` reports the design as FFs + combinational cells
+#==============================================================================
+
+read_verilog -sv rtl/spi_master.v
+hierarchy -top spi_master
+
+# Elaborate processes, optimize, expand FSMs and the register-file memory
+proc
+opt
+fsm
+opt
+memory
+opt
+
+check -assert
+
+# Hard latch gate: fail synthesis if any latch primitive was inferred.
+select -assert-max 0 t:$_DLATCH*
+
+# Report flop and latch counts into the log
+select -count t:$_DFF*
+select -count t:$_DLATCH*
+
+stat -top spi_master
+
+# Gate-level netlist; the wrapper script greps it again for latch cells.
+write_verilog -noexpr synth/spi_master_gate.v

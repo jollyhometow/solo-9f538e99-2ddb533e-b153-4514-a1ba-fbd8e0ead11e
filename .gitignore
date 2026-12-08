@@ -1,0 +1,12 @@
+# Simulation / synthesis artifacts
+results/
+synth/*.v
+synth/*.log
+*.vvp
+*.vcd
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
